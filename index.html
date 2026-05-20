@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>六一玩心回归·玩密室天天五折 — 落地甘特图</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: #f0f4ff;
+      padding: 24px;
+    }
+
+    .chart-wrap {
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 4px 24px rgba(60,80,200,.10);
+      padding: 28px 32px 32px;
+      min-width: 900px;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    /* ── Header ── */
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+    .header-icon {
+      font-size: 30px;
+      line-height: 1;
+    }
+    .header h1 {
+      font-size: 18px;
+      font-weight: 700;
+      color: #1a1d2e;
+      letter-spacing: .5px;
+    }
+    .header p {
+      font-size: 12px;
+      color: #8890aa;
+      margin-top: 2px;
+    }
+    .badge {
+      margin-left: auto;
+      background: linear-gradient(135deg, #ff6b35, #ff9f43);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 12px;
+      border-radius: 20px;
+      white-space: nowrap;
+    }
+
+    /* ── Phase labels ── */
+    .phase-bar {
+      display: grid;
+      grid-template-columns: 140px 1fr;
+      gap: 0;
+      margin-bottom: 6px;
+    }
+    .phase-bar-inner {
+      display: grid;
+      grid-template-columns: var(--phase-cols);
+      gap: 3px;
+    }
+    .phase-label {
+      border-radius: 6px;
+      padding: 5px 0;
+      text-align: center;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #fff;
+    }
+    .ph1 { background: #6c8ef5; }
+    .ph2 { background: #f5a623; }
+    .ph3 { background: #50c4a0; }
+
+    /* ── Date ruler ── */
+    .date-ruler {
+      display: grid;
+      grid-template-columns: 140px 1fr;
+      margin-bottom: 4px;
+    }
+    .ruler-inner {
+      display: grid;
+      gap: 0;
+    }
+    .ruler-day {
+      text-align: center;
+      font-size: 10px;
+      color: #aab0c8;
+      padding: 2px 0;
+      border-left: 1px solid #e8ecf4;
+    }
+    .ruler-day.today { color: #ff6b35; font-weight: 700; }
+
+    /* ── Gantt table ── */
+    .gantt {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0 4px;
+    }
+
+    .gantt thead tr th {
+      padding: 6px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      color: #8890aa;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      background: #f8f9ff;
+    }
+    .gantt thead tr th:first-child {
+      border-radius: 8px 0 0 8px;
+      text-align: left;
+      padding-left: 14px;
+    }
+    .gantt thead tr th:last-child { border-radius: 0 8px 8px 0; }
+
+    .gantt tbody tr { height: 36px; }
+    .gantt tbody tr td { padding: 0; vertical-align: middle; }
+
+    /* category label cell */
+    .cat-cell {
+      width: 140px;
+      min-width: 140px;
+      padding: 0 10px 0 0;
+    }
+    .cat-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #2d3460;
+      padding: 5px 10px;
+      border-radius: 8px;
+      width: 100%;
+    }
+    .cat-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* sub-label cell */
+    .sub-cell {
+      width: 100px;
+      min-width: 100px;
+      padding: 0 8px 0 0;
+    }
+    .sub-label {
+      font-size: 11.5px;
+      color: #5a6280;
+      padding: 4px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    /* timeline cell */
+    .timeline-cell {
+      position: relative;
+      padding: 0;
+    }
+    .tl-grid {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      pointer-events: none;
+    }
+    .tl-grid-col {
+      border-left: 1px dashed #eaedf5;
+    }
+    .tl-grid-col:first-child { border-left: none; }
+    .tl-grid-col.phase-end { border-left: 2px solid #d0d7f0; }
+
+    .bar-row {
+      position: relative;
+      height: 36px;
+      display: flex;
+      align-items: center;
+    }
+    .bar {
+      position: absolute;
+      height: 22px;
+      border-radius: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10.5px;
+      font-weight: 600;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      padding: 0 8px;
+      transition: opacity .2s;
+      cursor: default;
+    }
+    .bar:hover { opacity: .85; }
+
+    /* bar colors */
+    .bar-blue   { background: linear-gradient(90deg,#6c8ef5,#a5b8ff); }
+    .bar-orange { background: linear-gradient(90deg,#f5a623,#ffc95e); }
+    .bar-green  { background: linear-gradient(90deg,#50c4a0,#80e8c4); }
+    .bar-pink   { background: linear-gradient(90deg,#f56c9e,#ffaacb); }
+    .bar-purple { background: linear-gradient(90deg,#9b6cf5,#c8aaff); }
+    .bar-teal   { background: linear-gradient(90deg,#3bbfd6,#72dff0); }
+    .bar-red    { background: linear-gradient(90deg,#f5626c,#ff9999); }
+
+    .bar.full   { opacity: .9; }
+
+    /* group row */
+    .group-row td {
+      padding-top: 10px;
+    }
+    .group-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: #b0b8d8;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      padding: 2px 0 2px 4px;
+      border-left: 3px solid #d0d7f0;
+      margin-left: 4px;
+    }
+
+    /* legend */
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 20px;
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid #eaedf5;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      color: #5a6280;
+    }
+    .legend-dot {
+      width: 10px; height: 10px;
+      border-radius: 3px;
+    }
+  </style>
+</head>
+<body>
+<div class="chart-wrap">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-icon">🎪</div>
+    <div>
+      <h1>六一玩心回归，玩密室天天五折起 · 落地甘特图</h1>
+      <p>活动周期：2026.05.20 — 2026.06.07　｜　总计 19 天</p>
+    </div>
+    <div class="badge">🔥 密室团单5折起 × 肯德基买赠</div>
+  </div>
+
+  <!-- 甘特图主体（用 SVG + foreignObject 精确定位） -->
+  <div id="gantt-container"></div>
+
+  <!-- Legend -->
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:#6c8ef5"></div>阶段一：5.20~5.24</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#f5a623"></div>阶段二：5.25~5.28</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#50c4a0"></div>阶段三：5.29~6.7</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#f56c9e"></div>招商跟进</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#9b6cf5"></div>主会场</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#3bbfd6"></div>线下物料</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#f5626c"></div>活动配置</div>
+  </div>
+
+</div>
+
+<script>
+// ── 日期配置 ──────────────────────────────────────────────
+const START = new Date(2026, 4, 20);   // 5月20日
+const END   = new Date(2026, 5, 7);    // 6月7日
+const TOTAL_DAYS = Math.round((END - START) / 86400000) + 1; // 19天
+
+function dayIndex(m, d) {
+  const dt = new Date(2026, m - 1, d);
+  return Math.round((dt - START) / 86400000);
+}
+
+// ── 阶段定义 ──────────────────────────────────────────────
+const phases = [
+  { label: '第一阶段  5.20–5.24', start: dayIndex(5,20), end: dayIndex(5,24), color: '#6c8ef5' },
+  { label: '第二阶段  5.25–5.28', start: dayIndex(5,25), end: dayIndex(5,28), color: '#f5a623' },
+  { label: '第三阶段  5.29–6.07', start: dayIndex(5,29), end: dayIndex(6,7),  color: '#50c4a0' },
+];
+
+// ── 任务数据 ──────────────────────────────────────────────
+// { label, sub, start, end, color, bold }
+const tasks = [
+  // 落地节奏
+  { group: '📅 落地节奏' },
+  { label:'销售宣导',  sub:'',      s:dayIndex(5,20), e:dayIndex(5,24), color:'#6c8ef5' },
+  { label:'招商跟进',  sub:'',      s:dayIndex(5,20), e:dayIndex(5,28), color:'#f56c9e' },
+  { label:'主会场搭建',sub:'',      s:dayIndex(5,20), e:dayIndex(5,24), color:'#9b6cf5' },
+  { label:'线下物料',  sub:'',      s:dayIndex(5,20), e:dayIndex(5,24), color:'#3bbfd6' },
+  { label:'活动配置',  sub:'',      s:dayIndex(5,25), e:dayIndex(5,28), color:'#f5626c' },
+  { label:'资源投放',  sub:'',      s:dayIndex(5,25), e:dayIndex(5,28), color:'#f5a623' },
+  { label:'活动上线',  sub:'',      s:dayIndex(5,29), e:dayIndex(6,7),  color:'#50c4a0' },
+  { label:'客诉处理',  sub:'',      s:dayIndex(5,29), e:dayIndex(6,7),  color:'#80c4a0' },
+
+  // 主会场
+  { group: '🎯 主会场详情' },
+  { label:'活动链接',  sub:'H5/美团/点评', s:dayIndex(5,22), e:dayIndex(5,28), color:'#9b6cf5' },
+  { label:'玩法设置',  sub:'密室5折+肯德基', s:dayIndex(5,22), e:dayIndex(5,28), color:'#c8aaff' },
+  { label:'供给配置',  sub:'',       s:dayIndex(5,25), e:dayIndex(5,28), color:'#b09bff' },
+
+  // 活动配置
+  { group: '⚙️ 活动配置' },
+  { label:'肯德基券',  sub:'',      s:dayIndex(5,25), e:dayIndex(5,28), color:'#f5626c' },
+  { label:'活动团单ID',sub:'',      s:dayIndex(5,25), e:dayIndex(5,28), color:'#ff8f97' },
+  { label:'交易返奖',  sub:'',      s:dayIndex(5,27), e:dayIndex(5,28), color:'#ffa5ab' },
+
+  // 资源投放 - 美团侧
+  { group: '📢 资源投放（美团侧）' },
+  { label:'猜喜',      sub:'',      s:dayIndex(5,25), e:dayIndex(6,1),  color:'#f5a623' },
+  { label:'横幅',      sub:'',      s:dayIndex(5,25), e:dayIndex(6,1),  color:'#ffc95e' },
+  { label:'push',     sub:'',      s:dayIndex(5,27), e:dayIndex(6,3),  color:'#f5d423' },
+  { label:'短信',      sub:'',      s:dayIndex(5,27), e:dayIndex(6,3),  color:'#f5d423' },
+  { label:'中通-休娱', sub:'美团',  s:dayIndex(5,29), e:dayIndex(6,7),  color:'#fa8c16' },
+  { label:'中通-频道页',sub:'美团', s:dayIndex(5,29), e:dayIndex(6,7),  color:'#fa8c16' },
+  { label:'阿拉丁',    sub:'',      s:dayIndex(5,27), e:dayIndex(6,5),  color:'#ffa040' },
+  { label:'sug',       sub:'',      s:dayIndex(5,27), e:dayIndex(6,5),  color:'#ffa040' },
+  { label:'query',     sub:'',      s:dayIndex(5,27), e:dayIndex(6,5),  color:'#ffa040' },
+
+  // 资源投放 - 点评侧
+  { group: '📢 资源投放（点评侧）' },
+  { label:'中通-休娱', sub:'点评',  s:dayIndex(5,29), e:dayIndex(6,7),  color:'#3bbfd6' },
+  { label:'中通-频道页',sub:'点评', s:dayIndex(5,29), e:dayIndex(6,7),  color:'#3bbfd6' },
+];
+
+// ── 渲染 ──────────────────────────────────────────────────
+const ROW_H    = 34;
+const LABEL_W  = 150;
+const SUB_W    = 80;
+const LEFT_W   = LABEL_W + SUB_W;
+const PAD_R    = 12;
+const PADDING_TOP = 8;
+const HEADER_H = 52;  // phase label + date ruler
+
+// count rows
+let numRows = 0;
+tasks.forEach(t => { numRows += 1; });  // groups count as rows too
+
+const svgH = HEADER_H + numRows * ROW_H + PADDING_TOP * 2 + 10;
+const container = document.getElementById('gantt-container');
+
+// helper: day -> x
+function dx(d) {
+  return LEFT_W + d / TOTAL_DAYS * (container.offsetWidth - LEFT_W - PAD_R);
+}
+function dw(s, e) {
+  return (e - s + 1) / TOTAL_DAYS * (container.offsetWidth - LEFT_W - PAD_R);
+}
+
+function render() {
+  const W = container.offsetWidth || 900;
+  const TL_W = W - LEFT_W - PAD_R;
+
+  const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('width', W);
+  svg.setAttribute('height', svgH);
+  svg.style.display = 'block';
+
+  function x(day) { return LEFT_W + day / TOTAL_DAYS * TL_W; }
+  function w(s, e) { return (e - s + 1) / TOTAL_DAYS * TL_W; }
+
+  // ── background ──
+  const bg = document.createElementNS('http://www.w3.org/2000/svg','rect');
+  bg.setAttribute('width', W); bg.setAttribute('height', svgH);
+  bg.setAttribute('fill', '#fafbff'); bg.setAttribute('rx', 10);
+  svg.appendChild(bg);
+
+  // ── phase bands ──
+  phases.forEach((ph, i) => {
+    const px = x(ph.start);
+    const pw = w(ph.start, ph.end);
+    const band = document.createElementNS('http://www.w3.org/2000/svg','rect');
+    band.setAttribute('x', px); band.setAttribute('y', 0);
+    band.setAttribute('width', pw); band.setAttribute('height', svgH);
+    band.setAttribute('fill', ph.color);
+    band.setAttribute('opacity', '0.06');
+    svg.appendChild(band);
+  });
+
+  // ── day grid lines ──
+  for (let d = 0; d < TOTAL_DAYS; d++) {
+    const gx = x(d);
+    const line = document.createElementNS('http://www.w3.org/2000/svg','line');
+    line.setAttribute('x1', gx); line.setAttribute('y1', HEADER_H);
+    line.setAttribute('x2', gx); line.setAttribute('y2', svgH);
+    line.setAttribute('stroke', '#e8ecf5');
+    line.setAttribute('stroke-width', d === 0 || d === 5 || d === 9 ? 1.5 : 0.7);
+    line.setAttribute('stroke-dasharray', d === 0 || d === 5 || d === 9 ? 'none' : '3,3');
+    svg.appendChild(line);
+  }
+
+  // ── phase header labels ──
+  phases.forEach(ph => {
+    const px = x(ph.start) + 2;
+    const pw = w(ph.start, ph.end) - 4;
+    const rr = document.createElementNS('http://www.w3.org/2000/svg','rect');
+    rr.setAttribute('x', px); rr.setAttribute('y', 4);
+    rr.setAttribute('width', pw); rr.setAttribute('height', 22);
+    rr.setAttribute('rx', 6); rr.setAttribute('fill', ph.color);
+    svg.appendChild(rr);
+
+    const tt = document.createElementNS('http://www.w3.org/2000/svg','text');
+    tt.setAttribute('x', px + pw/2); tt.setAttribute('y', 19);
+    tt.setAttribute('text-anchor','middle');
+    tt.setAttribute('fill','#fff'); tt.setAttribute('font-size','11');
+    tt.setAttribute('font-weight','600');
+    tt.setAttribute('font-family','"PingFang SC",sans-serif');
+    tt.textContent = ph.label;
+    svg.appendChild(tt);
+  });
+
+  // ── date ruler ──
+  const months = {4:'Apr',4:'Apr',5:'May',6:'Jun'};
+  for (let d = 0; d < TOTAL_DAYS; d++) {
+    const dt = new Date(START.getTime() + d * 86400000);
+    const dayNum = dt.getDate();
+    const rx2 = x(d) + w(d,d)/2;
+    const ry = 42;
+
+    const tt2 = document.createElementNS('http://www.w3.org/2000/svg','text');
+    tt2.setAttribute('x', rx2); tt2.setAttribute('y', ry);
+    tt2.setAttribute('text-anchor','middle');
+    tt2.setAttribute('font-size','9.5');
+    tt2.setAttribute('font-family','"PingFang SC",sans-serif');
+    tt2.setAttribute('fill', dayNum === 1 ? '#ff6b35' : '#a0a8c8');
+    if (dayNum === 1) tt2.setAttribute('font-weight','700');
+    // show month label on 1st
+    const label = dayNum === 1 ? `6/${dayNum}` : (d === 0 ? `5/${dayNum}` : `${dayNum}`);
+    tt2.textContent = label;
+    svg.appendChild(tt2);
+  }
+
+  // ── label column header ──
+  const labelH = document.createElementNS('http://www.w3.org/2000/svg','rect');
+  labelH.setAttribute('x',0); labelH.setAttribute('y',0);
+  labelH.setAttribute('width', LEFT_W); labelH.setAttribute('height', HEADER_H);
+  labelH.setAttribute('fill','#fafbff');
+  svg.appendChild(labelH);
+
+  const catTh = document.createElementNS('http://www.w3.org/2000/svg','text');
+  catTh.setAttribute('x',8); catTh.setAttribute('y',28);
+  catTh.setAttribute('font-size','11'); catTh.setAttribute('fill','#aab0c8');
+  catTh.setAttribute('font-weight','600');
+  catTh.setAttribute('font-family','"PingFang SC",sans-serif');
+  catTh.textContent = '任务 / 资源';
+  svg.appendChild(catTh);
+
+  // ── rows ──
+  let rowIdx = 0;
+  tasks.forEach(task => {
+    const ry2 = HEADER_H + PADDING_TOP + rowIdx * ROW_H;
+    rowIdx++;
+
+    if (task.group) {
+      // group header row
+      const grect = document.createElementNS('http://www.w3.org/2000/svg','rect');
+      grect.setAttribute('x',0); grect.setAttribute('y', ry2 + 2);
+      grect.setAttribute('width', W); grect.setAttribute('height', ROW_H - 4);
+      grect.setAttribute('fill','#f2f4fc'); grect.setAttribute('rx',4);
+      svg.appendChild(grect);
+
+      const gtxt = document.createElementNS('http://www.w3.org/2000/svg','text');
+      gtxt.setAttribute('x', 12); gtxt.setAttribute('y', ry2 + 21);
+      gtxt.setAttribute('font-size','11'); gtxt.setAttribute('fill','#7880aa');
+      gtxt.setAttribute('font-weight','700');
+      gtxt.setAttribute('font-family','"PingFang SC",sans-serif');
+      gtxt.setAttribute('letter-spacing','0.5');
+      gtxt.textContent = task.group;
+      svg.appendChild(gtxt);
+      return;
+    }
+
+    // zebra bg
+    if (rowIdx % 2 === 0) {
+      const zr = document.createElementNS('http://www.w3.org/2000/svg','rect');
+      zr.setAttribute('x',0); zr.setAttribute('y', ry2);
+      zr.setAttribute('width', W); zr.setAttribute('height', ROW_H);
+      zr.setAttribute('fill','#f8f9ff'); zr.setAttribute('opacity','0.5');
+      svg.appendChild(zr);
+    }
+
+    // label text
+    const lt = document.createElementNS('http://www.w3.org/2000/svg','text');
+    lt.setAttribute('x', 12); lt.setAttribute('y', ry2 + 21);
+    lt.setAttribute('font-size','12'); lt.setAttribute('fill','#2d3460');
+    lt.setAttribute('font-weight','600');
+    lt.setAttribute('font-family','"PingFang SC",sans-serif');
+    lt.textContent = task.label;
+    svg.appendChild(lt);
+
+    // sub text
+    if (task.sub) {
+      const st = document.createElementNS('http://www.w3.org/2000/svg','text');
+      st.setAttribute('x', LABEL_W + 4); st.setAttribute('y', ry2 + 21);
+      st.setAttribute('font-size','10'); st.setAttribute('fill','#9098b8');
+      st.setAttribute('font-family','"PingFang SC",sans-serif');
+      st.textContent = task.sub;
+      svg.appendChild(st);
+    }
+
+    // bar
+    const bx = x(task.s);
+    const bw2 = w(task.s, task.e);
+    const barH = 20;
+    const barY = ry2 + (ROW_H - barH) / 2;
+
+    // shadow
+    const shadow = document.createElementNS('http://www.w3.org/2000/svg','rect');
+    shadow.setAttribute('x', bx + 2); shadow.setAttribute('y', barY + 3);
+    shadow.setAttribute('width', bw2); shadow.setAttribute('height', barH);
+    shadow.setAttribute('rx', barH/2); shadow.setAttribute('fill', task.color);
+    shadow.setAttribute('opacity','0.15');
+    svg.appendChild(shadow);
+
+    // main bar
+    const bar = document.createElementNS('http://www.w3.org/2000/svg','rect');
+    bar.setAttribute('x', bx); bar.setAttribute('y', barY);
+    bar.setAttribute('width', bw2); bar.setAttribute('height', barH);
+    bar.setAttribute('rx', barH/2); bar.setAttribute('fill', task.color);
+    bar.setAttribute('opacity','0.9');
+    svg.appendChild(bar);
+
+    // bar label
+    if (bw2 > 28) {
+      const numDays = task.e - task.s + 1;
+      const bl = document.createElementNS('http://www.w3.org/2000/svg','text');
+      bl.setAttribute('x', bx + bw2/2); bl.setAttribute('y', barY + 13.5);
+      bl.setAttribute('text-anchor','middle');
+      bl.setAttribute('font-size','9.5'); bl.setAttribute('fill','#fff');
+      bl.setAttribute('font-weight','600');
+      bl.setAttribute('font-family','"PingFang SC",sans-serif');
+      bl.textContent = `${numDays}天`;
+      svg.appendChild(bl);
+    }
+
+    // start/end date hint
+    const startDt = new Date(START.getTime() + task.s * 86400000);
+    const endDt   = new Date(START.getTime() + task.e * 86400000);
+    const fmt = dt => `${dt.getMonth()+1}/${dt.getDate()}`;
+    const hint = document.createElementNS('http://www.w3.org/2000/svg','text');
+    hint.setAttribute('x', bx + bw2 + 4); hint.setAttribute('y', barY + 13.5);
+    hint.setAttribute('font-size','9'); hint.setAttribute('fill','#aab0c8');
+    hint.setAttribute('font-family','"PingFang SC",sans-serif');
+    hint.textContent = `${fmt(startDt)}→${fmt(endDt)}`;
+    svg.appendChild(hint);
+  });
+
+  // ── left panel separator ──
+  const sep = document.createElementNS('http://www.w3.org/2000/svg','line');
+  sep.setAttribute('x1', LEFT_W); sep.setAttribute('y1', 0);
+  sep.setAttribute('x2', LEFT_W); sep.setAttribute('y2', svgH);
+  sep.setAttribute('stroke','#dde2f0'); sep.setAttribute('stroke-width','1.5');
+  svg.appendChild(sep);
+
+  container.innerHTML = '';
+  container.appendChild(svg);
+}
+
+render();
+window.addEventListener('resize', render);
+</script>
+</body>
+</html>
+
